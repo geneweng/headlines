@@ -1,0 +1,960 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>PureHeadlines — MVP Wireframe</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&family=Fraunces:opsz,wght@9..144,500;9..144,700&display=swap" rel="stylesheet">
+<script>
+  tailwind.config = {
+    theme: {
+      extend: {
+        fontFamily: {
+          sans: ['Inter', 'system-ui', 'sans-serif'],
+          mono: ['"JetBrains Mono"', 'monospace'],
+          serif: ['Fraunces', 'Georgia', 'serif'],
+        },
+        colors: {
+          navy: { 950:'#070F1F', 900:'#0A1628', 800:'#0F1F36', 700:'#1A2D4A', 600:'#2A4063' },
+          silver:{ 50:'#F6F7F8', 100:'#ECEEF1', 200:'#D7DBE0', 300:'#C8CDD4', 400:'#A0A8B2', 500:'#7B8390' },
+          signal:{ 500:'#3B82F6', 400:'#60A5FA', 300:'#93C5FD', 50:'#EFF6FF' },
+        },
+      },
+    },
+  };
+</script>
+<style>
+  body { background: #FAFAF7; }
+  .screen { display: none; }
+  .screen.active { display: block; }
+  .signal-wave {
+    background-image: radial-gradient(circle at 20% 50%, rgba(59,130,246,0.08) 0, transparent 40%),
+                      radial-gradient(circle at 80% 30%, rgba(10,22,40,0.06) 0, transparent 40%);
+  }
+  .grain::before {
+    content:""; position:absolute; inset:0; pointer-events:none; opacity:.03;
+    background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='120' height='120'><filter id='n'><feTurbulence baseFrequency='.9'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+  }
+  .score-badge { font-variant-numeric: tabular-nums; letter-spacing: -0.02em; }
+  details > summary { list-style: none; cursor: pointer; }
+  details > summary::-webkit-details-marker { display: none; }
+  .audio-progress { background: linear-gradient(to right, #3B82F6 var(--p,32%), #E5E7EB var(--p,32%)); }
+  .pulse-dot { animation: pulse 2s ease-in-out infinite; }
+  @keyframes pulse { 0%,100% { opacity:1 } 50% { opacity: .3 } }
+  .nav-pill:hover { background: #0F1F36; }
+  .topic-card { transition: all .15s ease; }
+  .topic-card:hover { transform: translateY(-1px); }
+  .topic-card.selected { background:#0A1628; color:white; border-color:#0A1628; }
+  .topic-card.selected .check { opacity: 1; }
+  .check { opacity: 0; transition: opacity .15s ease; }
+</style>
+</head>
+<body class="font-sans text-navy-900 antialiased">
+
+<!-- ============================================================
+     PROTOTYPE NAV (top of page, not part of product)
+============================================================ -->
+<div class="fixed top-3 right-3 z-50 bg-navy-900 text-white text-xs rounded-lg shadow-lg overflow-hidden">
+  <div class="px-3 py-2 border-b border-navy-700 text-silver-300 uppercase tracking-wider text-[10px]">Prototype · jump to screen</div>
+  <div class="flex flex-wrap max-w-[520px]">
+    <button onclick="show('home')" class="nav-pill px-3 py-2 hover:bg-navy-800">Landing</button>
+    <button onclick="show('onboarding')" class="nav-pill px-3 py-2 hover:bg-navy-800">Onboarding</button>
+    <button onclick="show('brief')" class="nav-pill px-3 py-2 hover:bg-navy-800">Daily Brief</button>
+    <button onclick="show('story')" class="nav-pill px-3 py-2 hover:bg-navy-800">Story</button>
+    <button onclick="show('qa')" class="nav-pill px-3 py-2 hover:bg-navy-800">Q&amp;A</button>
+    <button onclick="show('methodology')" class="nav-pill px-3 py-2 hover:bg-navy-800">Methodology</button>
+    <button onclick="show('sources')" class="nav-pill px-3 py-2 hover:bg-navy-800">Sources</button>
+    <button onclick="show('paywall')" class="nav-pill px-3 py-2 hover:bg-navy-800">Paywall</button>
+  </div>
+</div>
+
+<!-- ============================================================
+     SHARED HEADER (used across in-app screens)
+============================================================ -->
+<template id="appHeader">
+  <header class="border-b border-silver-200 bg-white/80 backdrop-blur sticky top-0 z-30">
+    <div class="max-w-3xl mx-auto px-6 h-16 flex items-center justify-between">
+      <button onclick="show('brief')" class="flex items-center gap-2.5">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" class="text-navy-900">
+          <path d="M2 12c2.5-4 5-4 7.5 0s5 4 7.5 0 4-4 5 0" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+        </svg>
+        <span class="font-serif font-bold text-[19px] tracking-tight">Pure<span class="text-signal-500">Headlines</span></span>
+      </button>
+      <nav class="flex items-center gap-1 text-sm">
+        <button onclick="show('brief')" class="px-3 py-1.5 rounded text-navy-900 hover:bg-silver-100">Brief</button>
+        <button onclick="show('methodology')" class="px-3 py-1.5 rounded text-silver-500 hover:bg-silver-100">Methodology</button>
+        <button onclick="show('sources')" class="px-3 py-1.5 rounded text-silver-500 hover:bg-silver-100">Sources</button>
+        <span class="ml-3 w-8 h-8 rounded-full bg-navy-900 text-white text-xs flex items-center justify-center font-medium">GW</span>
+      </nav>
+    </div>
+  </header>
+</template>
+
+<!-- ============================================================
+     1. LANDING (marketing)
+============================================================ -->
+<section id="home" class="screen active">
+  <div class="signal-wave min-h-screen">
+    <header class="border-b border-silver-200">
+      <div class="max-w-6xl mx-auto px-6 h-16 flex items-center justify-between">
+        <div class="flex items-center gap-2.5">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" class="text-navy-900">
+            <path d="M2 12c2.5-4 5-4 7.5 0s5 4 7.5 0 4-4 5 0" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+          </svg>
+          <span class="font-serif font-bold text-[19px]">Pure<span class="text-signal-500">Headlines</span></span>
+        </div>
+        <div class="flex items-center gap-3 text-sm">
+          <button onclick="show('methodology')" class="text-silver-500 hover:text-navy-900">Methodology</button>
+          <button onclick="show('onboarding')" class="bg-navy-900 text-white px-4 py-2 rounded-md hover:bg-navy-800">Start your brief</button>
+        </div>
+      </div>
+    </header>
+
+    <main class="max-w-4xl mx-auto px-6 pt-24 pb-32">
+      <p class="text-signal-500 text-sm uppercase tracking-[0.18em] font-medium mb-6">The signal above the noise</p>
+      <h1 class="font-serif font-bold text-[68px] leading-[1.05] tracking-tight text-navy-900 mb-8">
+        The news, distilled.<br/>
+        Five minutes. Zero spin.
+      </h1>
+      <p class="text-xl text-navy-700 leading-relaxed max-w-2xl mb-10">
+        A daily AI brief built only on wire reporting — AP, Reuters, NPR, BBC.
+        Every claim is cited. Every story carries a Signal Score.
+        No outrage, no opinion, no infinite scroll.
+      </p>
+      <div class="flex items-center gap-4">
+        <button onclick="show('onboarding')" class="bg-navy-900 text-white px-6 py-3.5 rounded-md font-medium hover:bg-navy-800">
+          Get today's brief →
+        </button>
+        <button onclick="show('brief')" class="text-navy-900 px-6 py-3.5 font-medium hover:underline">See a sample</button>
+      </div>
+
+      <div class="mt-24 grid grid-cols-3 gap-8">
+        <div>
+          <div class="font-mono text-3xl font-bold text-signal-500 score-badge">100%</div>
+          <p class="text-sm text-navy-700 mt-2">of claims trace to a source URL</p>
+        </div>
+        <div>
+          <div class="font-mono text-3xl font-bold text-signal-500 score-badge">5 min</div>
+          <p class="text-sm text-navy-700 mt-2">to read or listen to your brief</p>
+        </div>
+        <div>
+          <div class="font-mono text-3xl font-bold text-signal-500 score-badge">~80</div>
+          <p class="text-sm text-navy-700 mt-2">wire sources, US-only, public tier list</p>
+        </div>
+      </div>
+    </main>
+  </div>
+</section>
+
+<!-- ============================================================
+     2. ONBOARDING (3 steps in one screen w/ progress)
+============================================================ -->
+<section id="onboarding" class="screen">
+  <div class="min-h-screen flex flex-col">
+    <header class="border-b border-silver-200">
+      <div class="max-w-2xl mx-auto px-6 h-16 flex items-center justify-between">
+        <div class="flex items-center gap-2.5">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none"><path d="M2 12c2.5-4 5-4 7.5 0s5 4 7.5 0 4-4 5 0" stroke="#0A1628" stroke-width="1.8" stroke-linecap="round"/></svg>
+          <span class="font-serif font-bold text-[19px]">Pure<span class="text-signal-500">Headlines</span></span>
+        </div>
+        <button onclick="show('brief')" class="text-sm text-silver-500 hover:text-navy-900">Skip →</button>
+      </div>
+    </header>
+
+    <main class="flex-1 max-w-2xl mx-auto px-6 py-12 w-full">
+      <!-- progress -->
+      <div class="flex items-center gap-2 mb-12 text-xs font-medium uppercase tracking-wider">
+        <span class="text-signal-500">Topics</span>
+        <span class="h-px w-8 bg-silver-300"></span>
+        <span class="text-silver-400">Filters</span>
+        <span class="h-px w-8 bg-silver-300"></span>
+        <span class="text-silver-400">Timezone</span>
+      </div>
+
+      <h2 class="font-serif font-bold text-4xl text-navy-900 mb-3">What do you want to follow?</h2>
+      <p class="text-silver-500 mb-10">Pick 3 to 5. We'll rank your daily brief around these.</p>
+
+      <div class="grid grid-cols-2 gap-3 mb-10">
+        <button onclick="this.classList.toggle('selected')" class="topic-card text-left border border-silver-200 rounded-lg px-5 py-4 selected">
+          <div class="flex items-center justify-between">
+            <span class="font-semibold">Technology</span>
+            <span class="check text-signal-400">✓</span>
+          </div>
+          <p class="text-xs text-silver-500 mt-1">Hardware, chips, AI infra, big tech</p>
+        </button>
+        <button onclick="this.classList.toggle('selected')" class="topic-card text-left border border-silver-200 rounded-lg px-5 py-4 selected">
+          <div class="flex items-center justify-between"><span class="font-semibold">Finance &amp; Markets</span><span class="check text-signal-400">✓</span></div>
+          <p class="text-xs text-silver-500 mt-1">Fed, equities, credit, M&amp;A</p>
+        </button>
+        <button onclick="this.classList.toggle('selected')" class="topic-card text-left border border-silver-200 rounded-lg px-5 py-4">
+          <div class="flex items-center justify-between"><span class="font-semibold">World</span><span class="check text-signal-400">✓</span></div>
+          <p class="text-xs text-silver-500 mt-1">Geopolitics, diplomacy, conflict</p>
+        </button>
+        <button onclick="this.classList.toggle('selected')" class="topic-card text-left border border-silver-200 rounded-lg px-5 py-4 selected">
+          <div class="flex items-center justify-between"><span class="font-semibold">Artificial Intelligence</span><span class="check text-signal-400">✓</span></div>
+          <p class="text-xs text-silver-500 mt-1">Frontier models, regulation, research</p>
+        </button>
+        <button onclick="this.classList.toggle('selected')" class="topic-card text-left border border-silver-200 rounded-lg px-5 py-4">
+          <div class="flex items-center justify-between"><span class="font-semibold">Cybersecurity</span><span class="check text-signal-400">✓</span></div>
+          <p class="text-xs text-silver-500 mt-1">Breaches, CVEs, threat actors</p>
+        </button>
+        <button onclick="this.classList.toggle('selected')" class="topic-card text-left border border-silver-200 rounded-lg px-5 py-4">
+          <div class="flex items-center justify-between"><span class="font-semibold">Policy</span><span class="check text-signal-400">✓</span></div>
+          <p class="text-xs text-silver-500 mt-1">Federal, regulatory, SCOTUS</p>
+        </button>
+        <button onclick="this.classList.toggle('selected')" class="topic-card text-left border border-silver-200 rounded-lg px-5 py-4">
+          <div class="flex items-center justify-between"><span class="font-semibold">Climate &amp; Energy</span><span class="check text-signal-400">✓</span></div>
+          <p class="text-xs text-silver-500 mt-1">Grid, emissions, weather events</p>
+        </button>
+        <button onclick="this.classList.toggle('selected')" class="topic-card text-left border border-silver-200 rounded-lg px-5 py-4">
+          <div class="flex items-center justify-between"><span class="font-semibold">Markets Macro</span><span class="check text-signal-400">✓</span></div>
+          <p class="text-xs text-silver-500 mt-1">CPI, jobs, trade, central banks</p>
+        </button>
+      </div>
+
+      <details class="mb-10 group">
+        <summary class="flex items-center gap-2 text-sm font-medium text-navy-900 mb-3">
+          <span class="text-silver-500 group-open:rotate-90 transition-transform">▸</span>
+          Optional: mute filters
+        </summary>
+        <div class="pl-5 grid grid-cols-2 gap-2 text-sm">
+          <label class="flex items-center gap-2 py-2"><input type="checkbox" class="accent-signal-500"/> Politics &amp; horse-race coverage</label>
+          <label class="flex items-center gap-2 py-2"><input type="checkbox" class="accent-signal-500" checked/> Crime &amp; police blotter</label>
+          <label class="flex items-center gap-2 py-2"><input type="checkbox" class="accent-signal-500" checked/> Celebrity &amp; entertainment</label>
+          <label class="flex items-center gap-2 py-2"><input type="checkbox" class="accent-signal-500"/> Emotionally-charged language</label>
+        </div>
+      </details>
+
+      <div class="flex items-center justify-between pt-6 border-t border-silver-200">
+        <div class="text-sm text-silver-500">Timezone: <span class="text-navy-900 font-medium">America/Los_Angeles</span> <button class="text-signal-500 ml-2 underline">change</button></div>
+        <button onclick="show('brief')" class="bg-navy-900 text-white px-6 py-3 rounded-md font-medium hover:bg-navy-800">
+          Build my brief →
+        </button>
+      </div>
+    </main>
+  </div>
+</section>
+
+<!-- ============================================================
+     3. DAILY BRIEF — main product surface
+============================================================ -->
+<section id="brief" class="screen">
+  <div class="min-h-screen">
+    <!-- inline header -->
+    <header class="border-b border-silver-200 bg-white/80 backdrop-blur sticky top-0 z-30">
+      <div class="max-w-3xl mx-auto px-6 h-16 flex items-center justify-between">
+        <button onclick="show('home')" class="flex items-center gap-2.5">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none"><path d="M2 12c2.5-4 5-4 7.5 0s5 4 7.5 0 4-4 5 0" stroke="#0A1628" stroke-width="1.8" stroke-linecap="round"/></svg>
+          <span class="font-serif font-bold text-[19px]">Pure<span class="text-signal-500">Headlines</span></span>
+        </button>
+        <nav class="flex items-center gap-1 text-sm">
+          <button class="px-3 py-1.5 rounded font-medium">Brief</button>
+          <button onclick="show('methodology')" class="px-3 py-1.5 rounded text-silver-500 hover:bg-silver-100">Methodology</button>
+          <button onclick="show('sources')" class="px-3 py-1.5 rounded text-silver-500 hover:bg-silver-100">Sources</button>
+          <span class="ml-3 w-8 h-8 rounded-full bg-navy-900 text-white text-xs flex items-center justify-center font-medium">GW</span>
+        </nav>
+      </div>
+    </header>
+
+    <main class="max-w-3xl mx-auto px-6 pt-10 pb-24">
+      <!-- brief header -->
+      <div class="mb-8">
+        <p class="text-signal-500 text-xs uppercase tracking-[0.18em] font-medium mb-3 flex items-center gap-2">
+          <span class="w-1.5 h-1.5 rounded-full bg-signal-500 pulse-dot"></span>
+          Your morning brief
+        </p>
+        <h1 class="font-serif font-bold text-4xl text-navy-900 mb-2">Sunday, May 24, 2026</h1>
+        <p class="text-silver-500 text-sm">8 stories · 5 min read · sourced from 23 wire reports</p>
+      </div>
+
+      <!-- audio player -->
+      <div class="bg-navy-900 text-white rounded-xl p-5 mb-10">
+        <div class="flex items-center gap-4">
+          <button class="w-12 h-12 rounded-full bg-signal-500 hover:bg-signal-400 flex items-center justify-center flex-shrink-0">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="white"><path d="M8 5v14l11-7z"/></svg>
+          </button>
+          <div class="flex-1 min-w-0">
+            <div class="flex items-center justify-between mb-1">
+              <p class="text-sm font-medium">Listen to your brief</p>
+              <p class="text-xs text-silver-300 font-mono">1:42 / 5:18</p>
+            </div>
+            <div class="audio-progress h-1 rounded-full" style="--p:32%"></div>
+            <p class="text-xs text-silver-400 mt-2">Spoken in first person · OpenAI Onyx · 1.0×</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- story list -->
+      <div class="space-y-7">
+        <!-- story 1 -->
+        <article class="group cursor-pointer" onclick="show('story')">
+          <div class="flex items-start gap-4">
+            <div class="flex-1">
+              <div class="flex items-center gap-2 mb-2 text-xs">
+                <span class="text-signal-500 font-medium uppercase tracking-wider">Markets</span>
+                <span class="text-silver-400">·</span>
+                <span class="text-silver-500">14 min ago</span>
+              </div>
+              <h2 class="font-serif text-2xl font-bold text-navy-900 leading-snug mb-3 group-hover:text-signal-500">
+                Fed cuts rates 25 basis points after April CPI prints below consensus
+              </h2>
+              <p class="text-navy-700 leading-relaxed mb-3">
+                The Federal Reserve lowered its benchmark rate to 4.50–4.75%, citing April CPI at 2.3% annual versus a 2.4% consensus. Chair Powell said the committee will remain data-dependent. Two-year Treasury yields fell 8 bp; S&amp;P futures rose 0.6% on the announcement.
+              </p>
+              <div class="flex items-center justify-between">
+                <div class="flex items-center gap-2 text-xs text-silver-500">
+                  <span class="font-medium text-navy-700">4 sources</span>
+                  <span>·</span>
+                  <span>AP · Reuters · Bloomberg · NPR</span>
+                </div>
+              </div>
+            </div>
+            <div class="flex-shrink-0 text-right">
+              <div class="inline-flex flex-col items-center bg-signal-50 border border-signal-300 rounded-lg px-3 py-2">
+                <span class="text-[10px] uppercase tracking-wider text-signal-500 font-semibold">Signal</span>
+                <span class="font-mono text-2xl font-bold text-navy-900 score-badge">94</span>
+              </div>
+            </div>
+          </div>
+        </article>
+
+        <div class="h-px bg-silver-200"></div>
+
+        <!-- story 2 -->
+        <article class="group cursor-pointer" onclick="show('story')">
+          <div class="flex items-start gap-4">
+            <div class="flex-1">
+              <div class="flex items-center gap-2 mb-2 text-xs">
+                <span class="text-signal-500 font-medium uppercase tracking-wider">Technology</span>
+                <span class="text-silver-400">·</span>
+                <span class="text-silver-500">1 hr ago</span>
+              </div>
+              <h2 class="font-serif text-2xl font-bold text-navy-900 leading-snug mb-3 group-hover:text-signal-500">
+                TSMC begins production at Arizona Fab 2; first 3nm wafers shipping to Apple
+              </h2>
+              <p class="text-navy-700 leading-relaxed mb-3">
+                Taiwan Semiconductor confirmed initial production at its second Phoenix facility, which is contracted to Apple for A20-class processors. The plant employs 4,500 workers and received $6.6B in CHIPS Act funding. Yields are reported at 71% in early runs.
+              </p>
+              <div class="flex items-center gap-2 text-xs text-silver-500">
+                <span class="font-medium text-navy-700">3 sources</span><span>·</span>
+                <span>Reuters · AP · IEEE Spectrum</span>
+              </div>
+            </div>
+            <div class="flex-shrink-0">
+              <div class="inline-flex flex-col items-center bg-signal-50 border border-signal-300 rounded-lg px-3 py-2">
+                <span class="text-[10px] uppercase tracking-wider text-signal-500 font-semibold">Signal</span>
+                <span class="font-mono text-2xl font-bold text-navy-900 score-badge">88</span>
+              </div>
+            </div>
+          </div>
+        </article>
+
+        <div class="h-px bg-silver-200"></div>
+
+        <!-- story 3 -->
+        <article class="group cursor-pointer" onclick="show('story')">
+          <div class="flex items-start gap-4">
+            <div class="flex-1">
+              <div class="flex items-center gap-2 mb-2 text-xs">
+                <span class="text-signal-500 font-medium uppercase tracking-wider">AI</span><span class="text-silver-400">·</span><span class="text-silver-500">2 hr ago</span>
+              </div>
+              <h2 class="font-serif text-2xl font-bold text-navy-900 leading-snug mb-3 group-hover:text-signal-500">
+                Senate AI Accountability Act advances 67–29 after labeling amendments
+              </h2>
+              <p class="text-navy-700 leading-relaxed mb-3">
+                The bill, which requires watermarking on AI-generated images and video at the model-provider level, cleared a key cloture vote. Amendments from Sens. Warner and Young added carve-outs for research models under 10B parameters. The House version remains in committee.
+              </p>
+              <div class="flex items-center gap-2 text-xs text-silver-500">
+                <span class="font-medium text-navy-700">5 sources</span><span>·</span>
+                <span>AP · Reuters · NPR · PBS · BBC</span>
+              </div>
+            </div>
+            <div class="flex-shrink-0">
+              <div class="inline-flex flex-col items-center bg-signal-50 border border-signal-300 rounded-lg px-3 py-2">
+                <span class="text-[10px] uppercase tracking-wider text-signal-500 font-semibold">Signal</span>
+                <span class="font-mono text-2xl font-bold text-navy-900 score-badge">96</span>
+              </div>
+            </div>
+          </div>
+        </article>
+
+        <div class="h-px bg-silver-200"></div>
+
+        <!-- story 4 - lower signal -->
+        <article class="group cursor-pointer" onclick="show('story')">
+          <div class="flex items-start gap-4">
+            <div class="flex-1">
+              <div class="flex items-center gap-2 mb-2 text-xs">
+                <span class="text-signal-500 font-medium uppercase tracking-wider">World</span><span class="text-silver-400">·</span><span class="text-silver-500">3 hr ago</span>
+              </div>
+              <h2 class="font-serif text-2xl font-bold text-navy-900 leading-snug mb-3 group-hover:text-signal-500">
+                Hurricane Delta strengthens to Category 3; projected Friday landfall near Tampa
+              </h2>
+              <p class="text-navy-700 leading-relaxed mb-3">
+                NOAA upgraded Delta to Cat 3 with sustained winds of 115 mph. Florida's governor declared a state of emergency for 22 counties. Evacuation orders are in effect for coastal Hillsborough and Pinellas.
+              </p>
+              <div class="flex items-center gap-2 text-xs text-silver-500">
+                <span class="font-medium text-navy-700">4 sources</span><span>·</span>
+                <span>NOAA · AP · NPR · PBS</span>
+              </div>
+            </div>
+            <div class="flex-shrink-0">
+              <div class="inline-flex flex-col items-center bg-signal-50 border border-signal-300 rounded-lg px-3 py-2">
+                <span class="text-[10px] uppercase tracking-wider text-signal-500 font-semibold">Signal</span>
+                <span class="font-mono text-2xl font-bold text-navy-900 score-badge">91</span>
+              </div>
+            </div>
+          </div>
+        </article>
+
+        <div class="h-px bg-silver-200"></div>
+
+        <!-- story 5 -->
+        <article class="group cursor-pointer" onclick="show('story')">
+          <div class="flex items-start gap-4">
+            <div class="flex-1">
+              <div class="flex items-center gap-2 mb-2 text-xs">
+                <span class="text-signal-500 font-medium uppercase tracking-wider">Cybersecurity</span><span class="text-silver-400">·</span><span class="text-silver-500">5 hr ago</span>
+              </div>
+              <h2 class="font-serif text-2xl font-bold text-navy-900 leading-snug mb-3 group-hover:text-signal-500">
+                CISA discloses active exploitation of CVE-2026-0418 in Ivanti Connect Secure
+              </h2>
+              <p class="text-navy-700 leading-relaxed mb-3">
+                The Cybersecurity and Infrastructure Security Agency added the authentication-bypass vulnerability to its Known Exploited Vulnerabilities catalog and ordered federal agencies to patch by June 7. Ivanti released a fixed build (22.7R3.2) the same day.
+              </p>
+              <div class="flex items-center gap-2 text-xs text-silver-500">
+                <span class="font-medium text-navy-700">2 sources</span><span>·</span>
+                <span>CISA · Reuters</span>
+              </div>
+            </div>
+            <div class="flex-shrink-0">
+              <div class="inline-flex flex-col items-center bg-signal-50 border border-signal-300 rounded-lg px-3 py-2">
+                <span class="text-[10px] uppercase tracking-wider text-signal-500 font-semibold">Signal</span>
+                <span class="font-mono text-2xl font-bold text-navy-900 score-badge">79</span>
+              </div>
+            </div>
+          </div>
+        </article>
+
+        <div class="h-px bg-silver-200"></div>
+
+        <!-- story 6 -->
+        <article class="group cursor-pointer" onclick="show('story')">
+          <div class="flex items-start gap-4">
+            <div class="flex-1">
+              <div class="flex items-center gap-2 mb-2 text-xs">
+                <span class="text-signal-500 font-medium uppercase tracking-wider">Markets</span><span class="text-silver-400">·</span><span class="text-silver-500">6 hr ago</span>
+              </div>
+              <h2 class="font-serif text-2xl font-bold text-navy-900 leading-snug mb-3 group-hover:text-signal-500">
+                DOJ sues Adfinity over alleged ad-tech monopoly; seeks structural remedies
+              </h2>
+              <p class="text-navy-700 leading-relaxed mb-3">
+                The Justice Department, joined by 19 state attorneys general, filed a Section 2 complaint in the Eastern District of Virginia. The suit targets Adfinity's exchange-and-bidder integration and seeks divestiture rather than behavioral remedies.
+              </p>
+              <div class="flex items-center gap-2 text-xs text-silver-500">
+                <span class="font-medium text-navy-700">4 sources</span><span>·</span>
+                <span>DOJ · AP · Reuters · Bloomberg</span>
+              </div>
+            </div>
+            <div class="flex-shrink-0">
+              <div class="inline-flex flex-col items-center bg-signal-50 border border-signal-300 rounded-lg px-3 py-2">
+                <span class="text-[10px] uppercase tracking-wider text-signal-500 font-semibold">Signal</span>
+                <span class="font-mono text-2xl font-bold text-navy-900 score-badge">86</span>
+              </div>
+            </div>
+          </div>
+        </article>
+
+        <div class="h-px bg-silver-200"></div>
+
+        <!-- story 7 -->
+        <article class="group cursor-pointer" onclick="show('story')">
+          <div class="flex items-start gap-4">
+            <div class="flex-1">
+              <div class="flex items-center gap-2 mb-2 text-xs">
+                <span class="text-signal-500 font-medium uppercase tracking-wider">AI</span><span class="text-silver-400">·</span><span class="text-silver-500">7 hr ago</span>
+              </div>
+              <h2 class="font-serif text-2xl font-bold text-navy-900 leading-snug mb-3 group-hover:text-signal-500">
+                Anthropic publishes mechanistic interpretability paper on Claude Opus 4.7
+              </h2>
+              <p class="text-navy-700 leading-relaxed mb-3">
+                The 84-page paper identifies activation features that correlate with deceptive reasoning, with reproducible interventions. Anthropic released code under MIT license. Reuters reports peer reviewers from MIT and Stanford had pre-publication access.
+              </p>
+              <div class="flex items-center gap-2 text-xs text-silver-500">
+                <span class="font-medium text-navy-700">2 sources</span><span>·</span>
+                <span>Reuters · IEEE Spectrum</span>
+              </div>
+            </div>
+            <div class="flex-shrink-0">
+              <div class="inline-flex flex-col items-center bg-signal-50 border border-signal-300 rounded-lg px-3 py-2">
+                <span class="text-[10px] uppercase tracking-wider text-signal-500 font-semibold">Signal</span>
+                <span class="font-mono text-2xl font-bold text-navy-900 score-badge">74</span>
+              </div>
+            </div>
+          </div>
+        </article>
+
+        <div class="h-px bg-silver-200"></div>
+
+        <!-- story 8 -->
+        <article class="group cursor-pointer" onclick="show('story')">
+          <div class="flex items-start gap-4">
+            <div class="flex-1">
+              <div class="flex items-center gap-2 mb-2 text-xs">
+                <span class="text-signal-500 font-medium uppercase tracking-wider">Climate</span><span class="text-silver-400">·</span><span class="text-silver-500">9 hr ago</span>
+              </div>
+              <h2 class="font-serif text-2xl font-bold text-navy-900 leading-snug mb-3 group-hover:text-signal-500">
+                ERCOT projects record summer peak demand; Q3 grid reserve margin tightens
+              </h2>
+              <p class="text-navy-700 leading-relaxed mb-3">
+                Texas's grid operator forecast a peak of 87.5 GW, 3% above last year. Reserve margin is projected at 8.7%, below the 13.75% target. ERCOT cited data-center load growth and slower-than-expected battery storage interconnection.
+              </p>
+              <div class="flex items-center gap-2 text-xs text-silver-500">
+                <span class="font-medium text-navy-700">3 sources</span><span>·</span>
+                <span>ERCOT · AP · NPR</span>
+              </div>
+            </div>
+            <div class="flex-shrink-0">
+              <div class="inline-flex flex-col items-center bg-signal-50 border border-signal-300 rounded-lg px-3 py-2">
+                <span class="text-[10px] uppercase tracking-wider text-signal-500 font-semibold">Signal</span>
+                <span class="font-mono text-2xl font-bold text-navy-900 score-badge">82</span>
+              </div>
+            </div>
+          </div>
+        </article>
+      </div>
+
+      <!-- footer -->
+      <div class="mt-16 pt-8 border-t border-silver-200 flex items-center justify-between text-sm text-silver-500">
+        <p>Next brief at <span class="text-navy-900 font-medium">6:00 PM PT</span></p>
+        <p>Brief 7 of 10 free · <button onclick="show('paywall')" class="text-signal-500 underline">upgrade</button></p>
+      </div>
+    </main>
+  </div>
+</section>
+
+<!-- ============================================================
+     4. STORY DETAIL
+============================================================ -->
+<section id="story" class="screen">
+  <div class="min-h-screen">
+    <header class="border-b border-silver-200 bg-white/80 backdrop-blur sticky top-0 z-30">
+      <div class="max-w-3xl mx-auto px-6 h-16 flex items-center justify-between">
+        <button onclick="show('brief')" class="flex items-center gap-2 text-sm text-silver-500 hover:text-navy-900">
+          <span>←</span> Back to brief
+        </button>
+        <span class="font-serif font-bold text-[19px]">Pure<span class="text-signal-500">Headlines</span></span>
+        <span class="w-8 h-8 rounded-full bg-navy-900 text-white text-xs flex items-center justify-center font-medium">GW</span>
+      </div>
+    </header>
+
+    <main class="max-w-3xl mx-auto px-6 pt-12 pb-24">
+      <div class="flex items-center gap-2 mb-4 text-xs">
+        <span class="text-signal-500 font-medium uppercase tracking-wider">Markets</span>
+        <span class="text-silver-400">·</span>
+        <span class="text-silver-500">Filed 14 min ago · cluster updated 3 min ago</span>
+      </div>
+
+      <h1 class="font-serif font-bold text-[44px] leading-[1.1] text-navy-900 mb-6">
+        Fed cuts rates 25 basis points after April CPI prints below consensus
+      </h1>
+
+      <!-- score + sources strip -->
+      <div class="flex items-center gap-6 mb-10 py-4 border-y border-silver-200">
+        <div class="inline-flex items-center gap-3">
+          <div class="inline-flex flex-col items-center bg-signal-50 border border-signal-300 rounded-lg px-3 py-2">
+            <span class="text-[10px] uppercase tracking-wider text-signal-500 font-semibold">Signal</span>
+            <span class="font-mono text-2xl font-bold text-navy-900 score-badge">94</span>
+          </div>
+          <div class="text-xs text-silver-500 leading-snug">
+            <p>Tier-1 sources: <span class="text-navy-900 font-medium">3 of 4</span></p>
+            <p>Corroboration: <span class="text-navy-900 font-medium">4 outlets</span></p>
+            <button onclick="show('methodology')" class="text-signal-500 underline">how scored</button>
+          </div>
+        </div>
+        <div class="flex-1"></div>
+        <div class="flex items-center gap-2 text-xs">
+          <button class="border border-silver-300 rounded px-3 py-1.5 hover:bg-silver-100">▷ Listen</button>
+          <button class="border border-silver-300 rounded px-3 py-1.5 hover:bg-silver-100">⎘ Share</button>
+        </div>
+      </div>
+
+      <!-- summary -->
+      <div class="prose-lg text-lg text-navy-900 leading-relaxed space-y-5 mb-10">
+        <p>
+          The Federal Reserve lowered its benchmark federal funds rate by 25 basis points to a target range of <strong>4.50–4.75%</strong>, the first cut of 2026. The decision was 9–3, with dissenters favoring a hold.
+        </p>
+        <p>
+          Chair Jerome Powell, in remarks at the post-meeting press conference, said the committee viewed April CPI at <strong>2.3% year-over-year</strong> — below the 2.4% Bloomberg consensus — as evidence that disinflation is on track. He repeated that future decisions would remain "data-dependent" and declined to commit to a path for the June meeting.
+        </p>
+        <p>
+          Market reaction was orderly. Two-year Treasury yields fell <strong>8 basis points to 4.21%</strong>, the dollar index declined 0.4%, and S&amp;P 500 futures rose 0.6% in the hour following the announcement. Gold added $14 to $2,386/oz.
+        </p>
+      </div>
+
+      <!-- claim → source map -->
+      <details class="mb-10 border border-silver-200 rounded-lg p-5">
+        <summary class="font-medium text-navy-900 flex items-center justify-between">
+          <span>Every claim, every source</span>
+          <span class="text-silver-400 text-xs">▾ expand</span>
+        </summary>
+        <div class="mt-5 space-y-3 text-sm">
+          <div class="flex gap-4">
+            <span class="font-mono text-xs text-silver-400 mt-1">[1]</span>
+            <p class="flex-1 text-navy-700">"target range of 4.50–4.75%" → <a class="text-signal-500 underline">AP / FOMC statement</a>, <a class="text-signal-500 underline">Reuters</a></p>
+          </div>
+          <div class="flex gap-4">
+            <span class="font-mono text-xs text-silver-400 mt-1">[2]</span>
+            <p class="flex-1 text-navy-700">"9–3 vote" → <a class="text-signal-500 underline">Reuters</a></p>
+          </div>
+          <div class="flex gap-4">
+            <span class="font-mono text-xs text-silver-400 mt-1">[3]</span>
+            <p class="flex-1 text-navy-700">"April CPI at 2.3%" → <a class="text-signal-500 underline">BLS release</a>, <a class="text-signal-500 underline">AP</a></p>
+          </div>
+          <div class="flex gap-4">
+            <span class="font-mono text-xs text-silver-400 mt-1">[4]</span>
+            <p class="flex-1 text-navy-700">"two-year yields fell 8bp" → <a class="text-signal-500 underline">Bloomberg</a></p>
+          </div>
+        </div>
+      </details>
+
+      <!-- ask follow up -->
+      <div class="bg-navy-900 text-white rounded-xl p-6 mb-10">
+        <p class="text-xs uppercase tracking-wider text-signal-300 font-semibold mb-3">Ask a follow-up</p>
+        <div class="flex items-center gap-3">
+          <input class="flex-1 bg-navy-800 border border-navy-700 rounded-lg px-4 py-3 text-white placeholder:text-silver-500 focus:outline-none focus:border-signal-500"
+                 placeholder="e.g. Did Powell signal a June cut?"/>
+          <button onclick="show('qa')" class="bg-signal-500 hover:bg-signal-400 px-5 py-3 rounded-lg font-medium">Ask →</button>
+        </div>
+        <p class="text-xs text-silver-400 mt-3">Answers come from today's brief corpus only. We will say "not covered" rather than guess.</p>
+      </div>
+
+      <!-- outbound sources -->
+      <div>
+        <p class="text-xs uppercase tracking-wider text-silver-500 font-semibold mb-4">Read the originals</p>
+        <div class="space-y-2">
+          <a class="flex items-center justify-between p-4 border border-silver-200 rounded-lg hover:bg-silver-50">
+            <div>
+              <p class="font-medium text-navy-900">AP — Fed cuts rates after softer-than-expected inflation reading</p>
+              <p class="text-xs text-silver-500 mt-1">apnews.com · Tier 1</p>
+            </div>
+            <span class="text-silver-400">↗</span>
+          </a>
+          <a class="flex items-center justify-between p-4 border border-silver-200 rounded-lg hover:bg-silver-50">
+            <div>
+              <p class="font-medium text-navy-900">Reuters — Fed delivers first 2026 rate cut; Powell sees more room</p>
+              <p class="text-xs text-silver-500 mt-1">reuters.com · Tier 1</p>
+            </div>
+            <span class="text-silver-400">↗</span>
+          </a>
+          <a class="flex items-center justify-between p-4 border border-silver-200 rounded-lg hover:bg-silver-50">
+            <div>
+              <p class="font-medium text-navy-900">NPR — Federal Reserve trims rates as inflation cools</p>
+              <p class="text-xs text-silver-500 mt-1">npr.org · Tier 1</p>
+            </div>
+            <span class="text-silver-400">↗</span>
+          </a>
+          <a class="flex items-center justify-between p-4 border border-silver-200 rounded-lg hover:bg-silver-50">
+            <div>
+              <p class="font-medium text-navy-900">Bloomberg — Treasuries rally on dovish Fed surprise</p>
+              <p class="text-xs text-silver-500 mt-1">bloomberg.com · Tier 3 (headlines only)</p>
+            </div>
+            <span class="text-silver-400">↗</span>
+          </a>
+        </div>
+      </div>
+    </main>
+  </div>
+</section>
+
+<!-- ============================================================
+     5. Q&A
+============================================================ -->
+<section id="qa" class="screen">
+  <div class="min-h-screen">
+    <header class="border-b border-silver-200 bg-white/80 backdrop-blur sticky top-0 z-30">
+      <div class="max-w-3xl mx-auto px-6 h-16 flex items-center justify-between">
+        <button onclick="show('story')" class="flex items-center gap-2 text-sm text-silver-500 hover:text-navy-900">
+          <span>←</span> Back to story
+        </button>
+        <span class="font-serif font-bold text-[19px]">Pure<span class="text-signal-500">Headlines</span></span>
+        <span class="w-8 h-8 rounded-full bg-navy-900 text-white text-xs flex items-center justify-center font-medium">GW</span>
+      </div>
+    </header>
+
+    <main class="max-w-3xl mx-auto px-6 pt-10 pb-24">
+      <p class="text-xs uppercase tracking-wider text-silver-500 mb-2">Follow-up · Fed rate cut</p>
+      <h1 class="font-serif font-bold text-3xl text-navy-900 mb-8">Did Powell signal a June cut?</h1>
+
+      <!-- conversation -->
+      <div class="space-y-6 mb-10">
+        <div class="bg-silver-50 border border-silver-200 rounded-lg p-5">
+          <p class="text-xs uppercase tracking-wider text-silver-500 font-semibold mb-3">PureHeadlines · grounded in today's corpus</p>
+          <div class="text-navy-900 leading-relaxed space-y-3">
+            <p>
+              Powell <strong>did not commit</strong> to a June cut. In the press conference, he said the committee would remain "data-dependent" and declined to characterize the policy path beyond today's decision. <sup class="text-signal-500">[1]</sup>
+            </p>
+            <p>
+              The dot-plot released alongside the decision shows the median FOMC participant projecting <strong>two additional 25-bp cuts in 2026</strong>, but Powell stressed that dot-plot is "not a plan." <sup class="text-signal-500">[2]</sup>
+            </p>
+            <p>
+              CME FedWatch implied probabilities, cited by Reuters after the announcement, put June cut odds at <strong>42%</strong>, up from 28% before the meeting. <sup class="text-signal-500">[3]</sup>
+            </p>
+          </div>
+          <div class="mt-5 pt-4 border-t border-silver-200 text-xs text-silver-500 space-y-1">
+            <p><span class="font-mono text-signal-500">[1]</span> AP — Powell press conference transcript</p>
+            <p><span class="font-mono text-signal-500">[2]</span> Reuters — FOMC Summary of Economic Projections</p>
+            <p><span class="font-mono text-signal-500">[3]</span> Reuters — Market reaction note</p>
+          </div>
+        </div>
+
+        <!-- not covered example -->
+        <details class="bg-silver-50 border border-silver-200 rounded-lg p-5">
+          <summary class="text-sm font-medium text-navy-700">Example: a question we won't answer</summary>
+          <div class="mt-4 text-sm text-navy-700 leading-relaxed">
+            <p class="mb-3"><strong>You ask:</strong> "What will rates be at year-end?"</p>
+            <p><strong>We answer:</strong> "Not covered in today's brief. The Fed has not stated a year-end target, and we don't speculate."</p>
+          </div>
+        </details>
+      </div>
+
+      <!-- ask another -->
+      <div class="bg-navy-900 text-white rounded-xl p-5">
+        <div class="flex items-center gap-3">
+          <input class="flex-1 bg-navy-800 border border-navy-700 rounded-lg px-4 py-3 text-white placeholder:text-silver-500 focus:outline-none focus:border-signal-500"
+                 placeholder="Ask another follow-up…"/>
+          <button class="bg-signal-500 hover:bg-signal-400 px-5 py-3 rounded-lg font-medium">→</button>
+        </div>
+      </div>
+    </main>
+  </div>
+</section>
+
+<!-- ============================================================
+     6. METHODOLOGY
+============================================================ -->
+<section id="methodology" class="screen">
+  <div class="min-h-screen">
+    <header class="border-b border-silver-200 bg-white/80 backdrop-blur sticky top-0 z-30">
+      <div class="max-w-3xl mx-auto px-6 h-16 flex items-center justify-between">
+        <button onclick="show('brief')" class="flex items-center gap-2.5">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none"><path d="M2 12c2.5-4 5-4 7.5 0s5 4 7.5 0 4-4 5 0" stroke="#0A1628" stroke-width="1.8" stroke-linecap="round"/></svg>
+          <span class="font-serif font-bold text-[19px]">Pure<span class="text-signal-500">Headlines</span></span>
+        </button>
+        <nav class="flex items-center gap-1 text-sm">
+          <button onclick="show('brief')" class="px-3 py-1.5 rounded text-silver-500 hover:bg-silver-100">Brief</button>
+          <button class="px-3 py-1.5 rounded font-medium">Methodology</button>
+          <button onclick="show('sources')" class="px-3 py-1.5 rounded text-silver-500 hover:bg-silver-100">Sources</button>
+        </nav>
+      </div>
+    </header>
+
+    <main class="max-w-3xl mx-auto px-6 pt-16 pb-24">
+      <p class="text-signal-500 text-xs uppercase tracking-[0.18em] font-medium mb-4">Methodology</p>
+      <h1 class="font-serif font-bold text-5xl text-navy-900 mb-6">How we score the signal.</h1>
+      <p class="text-xl text-navy-700 leading-relaxed mb-12">
+        Every story carries a Signal Score from 0 to 100. The formula is public, rule-based, and unchanged by any single source or topic.
+      </p>
+
+      <div class="space-y-2 mb-12">
+        <div class="flex items-center justify-between p-5 border border-silver-200 rounded-lg">
+          <div>
+            <p class="font-semibold text-navy-900">Source tier</p>
+            <p class="text-sm text-silver-500">Tier 1 (AP, Reuters, NPR, BBC) = 100 · Tier 2 = 70 · Tier 3 = 40</p>
+          </div>
+          <span class="font-mono text-2xl font-bold text-signal-500 score-badge">40%</span>
+        </div>
+        <div class="flex items-center justify-between p-5 border border-silver-200 rounded-lg">
+          <div>
+            <p class="font-semibold text-navy-900">Corroboration</p>
+            <p class="text-sm text-silver-500">1 source = 0 · 2 = 50 · 3 = 75 · 4+ = 100</p>
+          </div>
+          <span class="font-mono text-2xl font-bold text-signal-500 score-badge">30%</span>
+        </div>
+        <div class="flex items-center justify-between p-5 border border-silver-200 rounded-lg">
+          <div>
+            <p class="font-semibold text-navy-900">Recency</p>
+            <p class="text-sm text-silver-500">Linear decay over the past 24 hours</p>
+          </div>
+          <span class="font-mono text-2xl font-bold text-signal-500 score-badge">15%</span>
+        </div>
+        <div class="flex items-center justify-between p-5 border border-silver-200 rounded-lg">
+          <div>
+            <p class="font-semibold text-navy-900">Factual density</p>
+            <p class="text-sm text-silver-500">Named entities and numbers per sentence</p>
+          </div>
+          <span class="font-mono text-2xl font-bold text-signal-500 score-badge">10%</span>
+        </div>
+        <div class="flex items-center justify-between p-5 border border-silver-200 rounded-lg">
+          <div>
+            <p class="font-semibold text-navy-900">Neutrality</p>
+            <p class="text-sm text-silver-500">Penalty for loaded words from a public list</p>
+          </div>
+          <span class="font-mono text-2xl font-bold text-signal-500 score-badge">5%</span>
+        </div>
+      </div>
+
+      <h2 class="font-serif font-bold text-3xl text-navy-900 mb-4">Worked example</h2>
+      <div class="bg-silver-50 border border-silver-200 rounded-lg p-6 font-mono text-sm leading-relaxed">
+        <p>Story: "Fed cuts rates 25 basis points after April CPI prints below consensus"</p>
+        <p class="mt-3 text-silver-500">────────────────────────────────────────</p>
+        <p>Source tier:    AP (T1) + Reuters (T1) + NPR (T1) + Bloomberg (T3)</p>
+        <p>                avg = (100+100+100+40)/4 = <span class="text-signal-500">85</span></p>
+        <p>Corroboration:  4 sources = <span class="text-signal-500">100</span></p>
+        <p>Recency:        14 min ago = <span class="text-signal-500">99</span></p>
+        <p>Factual density: 7 entities, 4 numbers in 3 sentences = <span class="text-signal-500">96</span></p>
+        <p>Neutrality:     no loaded words = <span class="text-signal-500">100</span></p>
+        <p class="mt-3 text-silver-500">────────────────────────────────────────</p>
+        <p>Weighted total: 85×.40 + 100×.30 + 99×.15 + 96×.10 + 100×.05</p>
+        <p>             = 34 + 30 + 14.85 + 9.6 + 5 = <span class="text-signal-500 font-bold">93.45 → 94</span></p>
+      </div>
+
+      <h2 class="font-serif font-bold text-3xl text-navy-900 mb-4 mt-12">What we never do</h2>
+      <ul class="space-y-3 text-navy-700">
+        <li class="flex gap-3"><span class="text-signal-500 font-bold">→</span> Paraphrase a claim to fill a gap. If it can't be cited, it's cut.</li>
+        <li class="flex gap-3"><span class="text-signal-500 font-bold">→</span> Train scores on engagement. We rank on signal, not clicks.</li>
+        <li class="flex gap-3"><span class="text-signal-500 font-bold">→</span> Hide our source list. The full tier list is on the <button onclick="show('sources')" class="text-signal-500 underline">Sources</button> page.</li>
+        <li class="flex gap-3"><span class="text-signal-500 font-bold">→</span> Use opinion outlets in MVP. Wire reporting only.</li>
+      </ul>
+    </main>
+  </div>
+</section>
+
+<!-- ============================================================
+     7. SOURCES
+============================================================ -->
+<section id="sources" class="screen">
+  <div class="min-h-screen">
+    <header class="border-b border-silver-200 bg-white/80 backdrop-blur sticky top-0 z-30">
+      <div class="max-w-3xl mx-auto px-6 h-16 flex items-center justify-between">
+        <button onclick="show('brief')" class="flex items-center gap-2.5">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none"><path d="M2 12c2.5-4 5-4 7.5 0s5 4 7.5 0 4-4 5 0" stroke="#0A1628" stroke-width="1.8" stroke-linecap="round"/></svg>
+          <span class="font-serif font-bold text-[19px]">Pure<span class="text-signal-500">Headlines</span></span>
+        </button>
+        <nav class="flex items-center gap-1 text-sm">
+          <button onclick="show('brief')" class="px-3 py-1.5 rounded text-silver-500 hover:bg-silver-100">Brief</button>
+          <button onclick="show('methodology')" class="px-3 py-1.5 rounded text-silver-500 hover:bg-silver-100">Methodology</button>
+          <button class="px-3 py-1.5 rounded font-medium">Sources</button>
+        </nav>
+      </div>
+    </header>
+
+    <main class="max-w-3xl mx-auto px-6 pt-16 pb-24">
+      <p class="text-signal-500 text-xs uppercase tracking-[0.18em] font-medium mb-4">Sources</p>
+      <h1 class="font-serif font-bold text-5xl text-navy-900 mb-6">~80 US wire sources, three tiers.</h1>
+      <p class="text-xl text-navy-700 leading-relaxed mb-12">
+        Pure wire reporting. No opinion outlets. No analysis sites. Add a source you trust? <a class="text-signal-500 underline">Suggest it</a>.
+      </p>
+
+      <div class="mb-12">
+        <div class="flex items-center gap-3 mb-4">
+          <span class="font-mono font-bold text-2xl text-signal-500 score-badge">T1</span>
+          <h2 class="font-serif font-bold text-2xl text-navy-900">Tier 1 — Primary wires</h2>
+        </div>
+        <div class="grid grid-cols-3 gap-2 text-sm">
+          <div class="p-3 border border-silver-200 rounded">Associated Press</div>
+          <div class="p-3 border border-silver-200 rounded">Reuters (US wire)</div>
+          <div class="p-3 border border-silver-200 rounded">NPR</div>
+          <div class="p-3 border border-silver-200 rounded">BBC News (US edition)</div>
+          <div class="p-3 border border-silver-200 rounded">PBS NewsHour</div>
+        </div>
+      </div>
+
+      <div class="mb-12">
+        <div class="flex items-center gap-3 mb-4">
+          <span class="font-mono font-bold text-2xl text-signal-400 score-badge">T2</span>
+          <h2 class="font-serif font-bold text-2xl text-navy-900">Tier 2 — Primary-source releases</h2>
+        </div>
+        <div class="grid grid-cols-3 gap-2 text-sm">
+          <div class="p-3 border border-silver-200 rounded">SEC press releases</div>
+          <div class="p-3 border border-silver-200 rounded">DOJ Office of Public Affairs</div>
+          <div class="p-3 border border-silver-200 rounded">FDA Newsroom</div>
+          <div class="p-3 border border-silver-200 rounded">FTC Press Releases</div>
+          <div class="p-3 border border-silver-200 rounded">CISA Alerts</div>
+          <div class="p-3 border border-silver-200 rounded">BLS Releases</div>
+          <div class="p-3 border border-silver-200 rounded">FOMC Statements</div>
+          <div class="p-3 border border-silver-200 rounded">NOAA / NWS</div>
+          <div class="p-3 border border-silver-200 rounded">CDC Newsroom</div>
+        </div>
+      </div>
+
+      <div>
+        <div class="flex items-center gap-3 mb-4">
+          <span class="font-mono font-bold text-2xl text-silver-500 score-badge">T3</span>
+          <h2 class="font-serif font-bold text-2xl text-navy-900">Tier 3 — Headlines only</h2>
+        </div>
+        <p class="text-sm text-silver-500 mb-4">We surface and link, but never reproduce more than the headline.</p>
+        <div class="grid grid-cols-3 gap-2 text-sm">
+          <div class="p-3 border border-silver-200 rounded">Bloomberg</div>
+          <div class="p-3 border border-silver-200 rounded">IEEE Spectrum</div>
+          <div class="p-3 border border-silver-200 rounded">Stat News</div>
+          <div class="p-3 border border-silver-200 rounded">AP affiliates (~40)</div>
+        </div>
+      </div>
+    </main>
+  </div>
+</section>
+
+<!-- ============================================================
+     8. PAYWALL
+============================================================ -->
+<section id="paywall" class="screen">
+  <div class="min-h-screen bg-navy-900 text-white">
+    <header class="border-b border-navy-700">
+      <div class="max-w-3xl mx-auto px-6 h-16 flex items-center justify-between">
+        <button onclick="show('brief')" class="flex items-center gap-2.5">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none"><path d="M2 12c2.5-4 5-4 7.5 0s5 4 7.5 0 4-4 5 0" stroke="white" stroke-width="1.8" stroke-linecap="round"/></svg>
+          <span class="font-serif font-bold text-[19px] text-white">Pure<span class="text-signal-400">Headlines</span></span>
+        </button>
+        <button onclick="show('methodology')" class="text-sm text-silver-300 hover:text-white">Methodology stays free →</button>
+      </div>
+    </header>
+
+    <main class="max-w-2xl mx-auto px-6 pt-24 pb-24 text-center">
+      <p class="text-signal-300 text-xs uppercase tracking-[0.18em] font-medium mb-6">You've read your 10 free briefs</p>
+      <h1 class="font-serif font-bold text-5xl mb-6 leading-tight">
+        Want the daily signal,<br/>uninterrupted?
+      </h1>
+      <p class="text-xl text-silver-300 leading-relaxed mb-12 max-w-lg mx-auto">
+        Join the waitlist for the paid tier. Unlimited briefs, deeper Q&amp;A, ad-free. We'll email when it opens.
+      </p>
+
+      <div class="max-w-md mx-auto mb-12">
+        <div class="flex gap-2">
+          <input class="flex-1 bg-navy-800 border border-navy-700 rounded-lg px-4 py-3.5 text-white placeholder:text-silver-500 focus:outline-none focus:border-signal-500"
+                 placeholder="you@work.com" type="email"/>
+          <button class="bg-signal-500 hover:bg-signal-400 px-6 py-3.5 rounded-lg font-medium">Join</button>
+        </div>
+        <p class="text-xs text-silver-400 mt-3">No spam. One email when paid opens.</p>
+      </div>
+
+      <div class="grid grid-cols-3 gap-6 text-left max-w-xl mx-auto pt-12 border-t border-navy-700">
+        <div>
+          <p class="font-mono text-2xl font-bold text-signal-400 mb-2">∞</p>
+          <p class="text-sm text-silver-300">Unlimited briefs, AM and PM</p>
+        </div>
+        <div>
+          <p class="font-mono text-2xl font-bold text-signal-400 mb-2">Q&amp;A</p>
+          <p class="text-sm text-silver-300">Multi-turn follow-up on any story</p>
+        </div>
+        <div>
+          <p class="font-mono text-2xl font-bold text-signal-400 mb-2">0</p>
+          <p class="text-sm text-silver-300">Ads, ever</p>
+        </div>
+      </div>
+    </main>
+  </div>
+</section>
+
+<script>
+  function show(id) {
+    document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+    document.getElementById(id).classList.add('active');
+    window.scrollTo(0,0);
+  }
+</script>
+</body>
+</html>
